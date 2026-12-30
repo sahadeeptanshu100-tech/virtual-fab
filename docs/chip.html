@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inside a chip</title>
+<meta name="claude:search" content="A 3D explorer that zooms into a computer chip and a quantum chip, from the whole package down to one transistor or one Josephson junction. Tap parts to see what they do, pull layers apart, switch a logic gate and pulse a qubit. Dark plum with copper and aqua. A chip anatomy or cutaway model.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#34102f;--deep:#250a22;--ink:#fff3e8;--mute:#dcbfd2;--cu:#f2a766;--aqua:#86e6d8;--line:#74486c}
+*{box-sizing:border-box;min-width:0}
+body{color-scheme:dark;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+h1{font-size:clamp(28px,3.6vw,42px);line-height:1.08;margin:0;font-weight:700}h2{font-size:clamp(24px,2.6vw,32px);line-height:1.12;margin:0 0 10px}
+p{margin:0 0 12px;max-width:66ch}.note{font-size:14px;color:var(--mute)}a{color:inherit}
+button{font:600 15px/1.25 Sora,sans-serif;min-height:44px;padding:8px 14px;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;cursor:pointer;text-align:start}
+button[aria-pressed=true]{background:var(--cu);border-color:var(--cu);color:var(--deep)}
+:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--cu)}label{font-weight:600;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding:24px 0 14px;display:flex;flex-wrap:wrap;gap:14px 32px;align-items:center;justify-content:space-between}
+#zoom{display:flex;gap:6px;overflow-x:auto;padding:3px 3px 12px}#zoom button{flex:1 0 136px}#zoom small{display:block;font-weight:400;font-size:13px;opacity:.85}
+#lab{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;padding-bottom:36px}
+#stage{position:relative;height:min(68vh,620px);min-height:420px;background:radial-gradient(circle at 50% 45%,#5c2453,var(--deep) 78%);border-radius:10px;overflow:hidden}
+#stage canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#wait{position:absolute;inset:45% 10%;text-align:center}#zb{position:absolute;right:12px;top:12px;display:grid;gap:6px}#zb button{width:44px;text-align:center;background:var(--deep);font-size:20px;padding:0}
+#size{position:absolute;left:14px;top:12px;font-size:14px;background:var(--deep);padding:4px 10px;border-radius:4px}
+#pull{position:absolute;left:14px;right:14px;bottom:6px;display:flex;gap:12px;align-items:center}#pull label{white-space:nowrap}
+#parts{display:grid;gap:5px}#parts button{display:flex;gap:10px;align-items:center;padding:6px 10px}#parts i{flex:none;width:16px;height:16px;border-radius:3px;border:1px solid #fff6}
+#about{min-height:6.2em;margin:12px 0}#play{border-top:1.5px solid var(--line);padding-top:12px}#play:empty{display:none}#play b{color:var(--aqua)}#play:has(#sp){border:0;padding:0 0 6px}
+@media(max-width:900px){#lab{grid-template-columns:minmax(0,1fr)}#stage{height:56vh;min-height:360px}#parts{grid-template-columns:1fr 1fr}}
+</style>
+<main class="in"><header><h1>Inside a chip</h1><div class="row" role="group" aria-label="Chip type"><button id="kC" aria-pressed="true">Computer chip</button><button id="kQ" aria-pressed="false">Quantum chip</button></div></header>
+<div id="zoom" role="group" aria-label="Zoom level"></div>
+<div id="lab"><div id="stage"><p id="wait">Loading the 3D model…</p><span id="size"></span><div id="zb"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button></div><div id="pull"><label for="ex">Pull apart</label><input type="range" id="ex" min="0" max="100" value="45"></div></div>
+<div><h2 id="title"></h2><p id="intro"></p><div id="parts" role="group" aria-label="Parts"></div><p id="about" aria-live="polite"></p><div id="play"></div></div></div></main>
+<style>
+#cmp{background:var(--cu);color:var(--deep);padding:clamp(28px,4vw,52px) 0}#cmp dl{display:grid;grid-template-columns:1fr 1fr 1fr;margin:20px 0 0}#cmp dl>*{margin:0;padding:12px 16px 12px 0;border-top:1.5px solid #250a2266}#cmp dt{font-weight:700}
+#cmp .h{border:0;font-weight:700;font-size:19px}@media(max-width:640px){#cmp dl{font-size:14px}}footer.in{padding-block:26px 40px}
+</style>
+<section id="cmp"><div class="in"><h2>Two very different kinds of small</h2><p>A quantum chip doesn't need 3nm features. Its hard part is staying cold, quiet and almost free of flaws.</p>
+<dl><dt class="h"></dt><dd class="h">Computer chip</dd><dd class="h">Quantum chip</dd>
+<dt>Building block</dt><dd>Transistor, a switch</dd><dd>Qubit, an artificial atom</dd>
+<dt>Holds</dt><dd>0 or 1</dd><dd>A blend of 0 and 1 until measured</dd>
+<dt>Block size</dt><dd>About 50 nanometres</dd><dd>Hundreds of micrometres, thousands of times wider</dd>
+<dt>Works at</dt><dd>Room temperature and above</dd><dd>About 0.01 to 0.02 degrees above absolute zero</dd>
+<dt>Hardest part</dt><dd>Printing billions of tiny parts</dd><dd>Protecting a few fragile ones</dd></dl></div></section>
+<footer class="in"><p class="note">Models are simplified and not to scale, and are not any company's design. The quantum chip shown is the superconducting type. Others use trapped ions, single atoms or light.</p></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const range = (n,f) => Array.from({length:n},(_,i) => f(i));
+const grid = (nx,nz,sx,sz,f) => range(nx,i => range(nz,j => f((i-(nx-1)/2)*sx,(j-(nz-1)/2)*sz,i,j))).flat().filter(Boolean);
+let s0 = 3; const rnd = () => { s0 = (s0*16807)%2147483647; return s0/2147483647; };
+const SI="#8f93ad",CU="#f2a766",OX="#a9d8e8",GOLD="#f0cf6b",GATE="#d94f7c",AQ="#3fb8a8",AL="#c9d2e0",DARK="#3a3350",PCB="#2f6f63";
+/* A solid is [x,y,z, width,height,depth, lift]. "lift" is how far it rises when pulled apart. P = name, colour, text, solids, options */
+const P = (n,c,t,b,o={}) => ({n,c,t,b,...o});
+const lift = (b,e) => b.map(q => [...q.slice(0,6),e]);
+const meander = (x,z,w,turns,p,y,th,h=.06) => range(turns,i => [[x,y,z+i*p,w,h,th],[x+(i%2?-1:1)*(w/2-th/2),y,z+(i+.5)*p,th,h,p+th]]).flat();
+
+/* ---------- computer chip ---------- */
+const pack = () => ({k:"Package",size:"About 6 cm across",h:"The whole chip",i:"What people call a chip is really several pieces of silicon wired together in one package.",parts:[
+ P("Metal lid",AL,"Spreads heat into the cooler above. A large AI chip can give off hundreds of watts.",[[0,6.2,0,54,1.6,48,17]],{a:.45}),
+ P("Processor die",GATE,"The silicon that does the computing, with tens of billions of transistors.",[[0,2.5,0,22,1,27,8]]),
+ P("Memory stacks",AQ,"Memory chips piled on top of each other and placed close to the processor, so data has less distance to travel.",grid(2,3,33.5,11,(x,z)=>range(8,l=>[x,2.1+l*.36,z,8.6,.26,9.6,8+l*.45])).flat()),
+ P("Interposer",SI,"A thin slab with very fine wires that joins the processor to its memory.",[[0,1.45,0,46,.7,36,4]]),
+ P("Capacitors",GOLD,"Tiny energy stores that keep the voltage steady when millions of transistors switch at once.",[...grid(14,2,3.8,50,(x,z)=>[x,1.6,z,1.8,1,1,0]),...grid(2,10,54,4,(x,z)=>[x,1.6,z,1,1,1.8,0])]),
+ P("Package board",PCB,"Carries power and signals from the tiny chip out to the circuit board.",[[0,0,0,60,2,56,0]]),
+ P("Solder balls",CU,"Hundreds to thousands of metal balls join the package to the circuit board.",grid(15,14,3.8,3.8,(x,z)=>[x,-1.7,z,2,2,2,-6]),{s:"s"})]});
+const die = () => { const cores=[],mem=[],ctl=[]; grid(8,10,2.7,2.7,(x,z)=>{ z+=z>0?1.5:-1.5; grid(4,3,.42,.52,(a,b)=>cores.push([x-.3+a,.5,z-.25+b,.34,.3,.44,3])); mem.push([x+.95,.48,z-.25,.5,.26,1.5,3]); ctl.push([x,.45,z+.85,2.2,.2,.4,3]); });
+ return {k:"Die",size:"About 2.5 cm across",h:"The processor die",i:"Seen from above, a die looks like a city. The same small computing block is copied again and again.",parts:[
+ P("Micro-bumps",GOLD,"Metal dots that carry power and data on and off the die. The die sits face down on them.",grid(16,18,1.55,1.75,(x,z)=>[x,1.4,z,.42,.42,.42,8]),{s:"s"}),
+ P("Math units",GATE,"Multiply and add numbers. An AI chip has thousands working side by side.",cores),
+ P("Local memory",AQ,"Small, very fast memory beside each core, so the math units don't wait for data.",mem),
+ P("Core control",CU,"Fetches instructions and tells the math units what to do.",ctl),
+ P("Shared cache",OX,"A larger memory that all the cores can use.",grid(12,1,1.8,1,(x)=>[x,.5,0,1.6,.3,2.2,3])),
+ P("Memory links",GOLD,"Connect to the memory stacks beside the die.",grid(2,9,24.4,3.2,(x,z)=>[x,.5,z,1.6,.3,2.7,3])),
+ P("Chip-to-chip links",AL,"Send data to other chips, so many can work as one.",grid(8,2,2.7,31.6,(x,z)=>[x,.5,z,2.3,.3,1.2,3])),
+ P("Silicon base",SI,"The slice of crystal that everything is built on.",[[0,0,0,27,.6,34,0]])]}; };
+const wires = () => { s0=3; const pit=[.5,.5,.75,1,1.5,2,3,4], L=[],V=[]; let y=1.15;
+ pit.forEach((p,i)=>{ const h=.16+p*.17, along=i%2, e=1+i*1.5, out=[]; for(let q=-6+p/2;q<6;q+=p){ let a=-6; while(a<5.9){ const len=i>5?12:Math.min(6-a,1.5+rnd()*(3+i*1.5)); const m=a+len/2, l=len-(i>5?0:.22); if(l>.2) out.push(along?[m,y,q,l,h,p*.5,e]:[q,y,m,p*.5,h,l,e]); a+=len; } } L.push(out);
+  const n=pit[i+1]; if(n) { const ny=y+h/2+.13; for(let k=0;k<Math.round(150/(p+n)/(p+n)*1.2)+5;k++) { const s=(v,w)=>-6+w/2+Math.floor(rnd()*12/w)*w; const u=s(0,p),v=s(0,n); V.push(along?[v,ny,u,p*.42,.28,p*.42,e+.75]:[u,ny,v,p*.42,.28,p*.42,e+.75]); } y+=h/2+.26+(.16+n*.17)/2; } });
+ return {k:"Wiring",size:"A few micrometres across",h:"The wiring stack",i:"Above the transistors sit many layers of copper wire. This model shows eight, and each layer runs across the one below.",parts:[
+ P("Thick power wires",GOLD,"The top layers are wide, so they can carry a lot of current with little loss.",[...L[6],...L[7]]),
+ P("Middle wires",CU,"Carry signals between neighbouring blocks.",[...L[3],...L[4],...L[5]]),
+ P("Finest wires",GATE,"The hardest layers to print. In a “3nm” chip the lines repeat about every 23 nm.",[...L[0],...L[1],...L[2]]),
+ P("Vias",AL,"Vertical plugs that join one layer to the next.",V),
+ P("Transistors",AQ,"Rows of switches at the very bottom. All the wiring above exists to connect them.",[...grid(1,16,1,.75,(x,z)=>[0,.55,z,12,.3,.2,0]),...grid(20,1,.6,1,(x)=>[x,.68,0,.2,.42,12,0])]),
+ P("Silicon base",SI,"The wafer. Its unused depth is mostly support.",[[0,0,0,12.4,.8,12.4,0]])]}; };
+const gate = () => { const ys=[1.1,2,2.9], sh=z=>ys.map(y=>[0,y,z,5,.32,1.9,0]); return {k:"Logic gate",size:"About 0.2 micrometres across",h:"An inverter",i:"Two transistors make the simplest logic gate: whatever goes in, the opposite comes out.",logic:1,parts:[
+ P("p-type sheets",AQ,"Conduct when the input is 0. They connect the output to power.",sh(2.4),{id:"p"}),
+ P("n-type sheets","#5e9be0","Conduct when the input is 1. They connect the output to ground.",sh(-2.4),{id:"n"}),
+ P("Shared gate",GATE,"One metal gate wraps both transistors, so a single input controls them in opposite ways.",[[0,2.1,0,1.3,3.3,8.4,0]],{a:.42}),
+ P("Source and drain","#b98ad6","Doped crystal blocks where current enters and leaves the sheets.",[-2.4,2.4].flatMap(z=>[-2.9,2.9].map(x=>[x,2,z,1.7,2.8,2.6,0]))),
+ P("Input wire",GOLD,"Brings the input voltage to the gate.",[[0,4.2,0,.6,.9,.6,2],[-2.6,4.85,0,6.4,.4,.7,3]],{id:"in"}),
+ P("Output wire",AL,"Joins the two drains and carries the answer to the next gate.",[...[-2.4,2.4].map(z=>[2.9,4.0,z,.6,1.2,.6,2]),[2.9,4.85,0,.8,.4,5.6,3],[5,4.85,0,3.6,.4,.7,3]],{id:"out"}),
+ P("Power and ground",CU,"The far rail is ground and the near rail is power.",[...[-1,1].flatMap(s=>[[-2.9,4,s*2.4,.6,1.2,.6,2],[-2.9,4.85,s*4,.8,.4,3.8,3],[0,4.85,s*5.9,11,.5,1,3]])]),
+ P("Glass insulation",OX,"Stops the two transistors leaking into each other.",[[0,.3,0,11,.5,12.8,0]],{a:.6}),
+ P("Silicon base",SI,"The wafer underneath.",[[0,-.7,0,11,1.4,12.8,0]])]}; };
+/* One gate-all-around transistor, sliced through the gate so its layers show. */
+const trans = () => { const ys=[1.5,3.5,5.5], w=5, ring=(t,cut)=>ys.map(y=>[(cut-3)/2,y,0,3+cut,.8+2*t,w+2*t,0]); return {k:"Transistor",size:"About 50 nanometres across",h:"One transistor, cut open",i:"The slice goes through the gate. Three silicon sheets float inside it, each only a few nanometres thick.",az:1.12,parts:[
+ P("Silicon sheets",SI,"Current flows through these. Thin sheets are easy for the gate to switch fully off.",ring(0,.24)),
+ P("Thin oxide",OX,"A layer of silicon oxide under a nanometre thick, for a clean surface.",ring(.12,.18)),
+ P("High-k insulator",GOLD,"A hafnium-based layer. It blocks leakage better than plain oxide while still letting the gate's field through.",ring(.3,.12)),
+ P("Threshold metal","#b98ad6","Sets the voltage at which the transistor turns on.",ring(.52,.06)),
+ P("Gate metal",GATE,"Fills the remaining space and surrounds every sheet on all four sides.",[[-1.5,3.9,0,3,6.6,8.6,0]]),
+ P("Spacers","#f3efe2","Insulating walls that keep the gate from touching the source.",[[-3.5,3.9,0,1,6.6,8.6,0]]),
+ P("Source",AQ,"Doped crystal that feeds electrons into the sheets. The drain, its twin, is on the side that was cut away.",[[-6.1,3.5,0,4.2,5.6,6.6,-0]]),
+ P("Contact",CU,"A metal plug linking the source to the wiring above.",[[-6.1,8,0,2.2,3,3.6,2.5]]),
+ P("Glass insulation",OX,"Separates this transistor from its neighbours.",[[-4.2,.3,0,8.4,.6,11,0]]),
+ P("Silicon base",SI,"The wafer underneath.",[[-4.2,-1,0,8.4,2,11,0]])]}; };
+
+/* ---------- quantum chip ---------- */
+const fridge = () => { const pl=[[11,5,"50 K plate","The first cooling stage, at about −223 °C."],[7.4,4.5,"4 K plate","As cold as liquid helium. Low-noise amplifiers here boost the qubits' faint signals."],[3.8,4,"1 K plate","About one degree above absolute zero."],[.4,3.5,"0.1 K plate","A step on the way down that catches leftover heat."],[-3,3,"Coldest plate","About 0.01 to 0.02 K, colder than outer space. The chip hangs below it."]], cols=["#e98f5f","#f2b766","#f0cf6b","#bfe0c0","#86e6d8"];
+ const ring=(r,n)=>range(n,i=>[r*Math.cos(i/n*6.283),r*Math.sin(i/n*6.283)]);
+ return {k:"Fridge",size:"About 1 metre tall",h:"The cold tower",i:"The chip is tiny, but it only works inside a refrigerator like this one. Each plate is colder than the one above.",flat:1,parts:[
+ ...pl.map(([y,r,n,t],i)=>P(n,cols[i],t,[[0,y,0,2*r,.3,2*r,(4-i)*1.2]],{s:"c"})),
+ P("Support posts",AL,"Hold the plates while letting very little heat down.",pl.slice(0,4).flatMap(([y],i)=>ring(pl[i+1][1]*.85,4).map(([x,z])=>[x,y-1.8,z,.28,3.3,.28,(3.5-i)*1.2])),{s:"c"}),
+ P("Signal cables",CU,"Carry microwave pulses down to the qubits and bring answers back.",pl.slice(0,4).flatMap(([y],i)=>grid(6,3,.55,.6,(x,z)=>[x,y-1.8,z+.6,.1,3.4,.1,(3.5-i)*1.2])),{s:"c"}),
+ P("Attenuators",GATE,"Small blocks that remove heat noise from the pulses on the way down.",pl.slice(1,5).flatMap(([y],i)=>grid(6,3,.55,.6,(x,z)=>[x,y-.45,z+.6,.24,.55,.24,(3-i)*1.2]))),
+ P("Magnetic shield","#9a86b8","A can that keeps out stray magnetic fields and light.",[[0,-5.6,0,3.6,4,3.6,-3.2]],{s:"c",a:.35}),
+ P("Quantum chip",AQ,"The chip in its metal holder, about the size of a coin.",[[0,-5.4,0,2,.5,2,-1.2],[0,-4.2,0,.3,2.2,.3,-.6]])]}; };
+const qpack = () => ({k:"Package",size:"About 3 cm across",h:"The chip in its holder",i:"Many designs use two chips face to face: one holds the qubits, the other holds the wiring.",parts:[
+ P("Qubit chip",AQ,"Silicon or sapphire with qubits on its lower face. Keeping them away from messy wiring helps them last.",[[0,3.35,0,11,.7,11,7]],{a:.75}),
+ P("Indium bumps",AL,"Soft metal dots that join the two chips and still conduct when frozen.",grid(12,12,.85,.85,(x,z)=>[x,2.75,z,.36,.5,.36,3.5]),{s:"c"}),
+ P("Wiring chip",SI,"Carries control and readout lines to each qubit.",[[0,2.1,0,15,.7,15,1.5]]),
+ P("Bond wires",GOLD,"Hair-thin wires stitched from the chip's edge to the board.",[0,1,2,3].flatMap(d=>range(18,i=>{const u=(i-8.5)*.78,f=(r,y,l,h,t)=>{const s=d<2?1:-1;return d%2?[u,y,s*r,.09,h,l,t]:[s*r,y,u,l,h,.09,t]};return[f(7.2,2.8,.09,.8,1.5),f(8.2,3.2,2.1,.09,1.5),f(9.2,2.6,.09,1.2,1.5)]})).flat()),
+ P("Circuit board",PCB,"Routes each connector to the chip.",[[-11.5,1.7,0,6,.6,28,0],[11.5,1.7,0,6,.6,28,0],[0,1.7,-11.5,17,.6,5,0],[0,1.7,11.5,17,.6,5,0]]),
+ P("Connectors",CU,"One microwave cable screws onto each.",grid(6,6,4.8,4.8,(x,z,i,j)=>i%5&&j%5?null:[x,2.9,z,1.5,2,1.5,0]),{s:"c"}),
+ P("Copper holder","#c9784a","Carries heat away to the cold plate.",[[0,0,0,31,2.6,31,0]])]});
+const cross=(x,z,r,t,y,h)=>[[x,y,z,2*r,h,t],[x,y,z-(r+t/2)/2,t,h,r-t/2],[x,y,z+(r+t/2)/2,t,h,r-t/2]];
+const qgrid = () => { const c=grid(4,4,4.2,4.2,(x,z)=>[x,z]); return {k:"Qubit grid",size:"About 5 millimetres across",h:"A grid of qubits",i:"This example has 16 qubits. Each plus shape is one qubit, linked to its neighbours.",parts:[
+ P("Qubits",AQ,"Plus-shaped islands of superconducting metal. Each one acts like an artificial atom.",c.flatMap(([x,z])=>cross(x,z,1.35,.5,.62,.16)).map(b=>[...b,2])),
+ P("Junctions",GATE,"The tiny part that makes each island a qubit. Drawn far larger than real life.",c.map(([x,z])=>[x,.62,z+1.48,.3,.2,.26,2])),
+ P("Couplers",GOLD,"Let neighbouring qubits interact. Many designs can switch them on and off.",[...grid(3,4,4.2,4.2,(x,z)=>[x,.62,z,1.1,.14,.3,2]),...grid(4,3,4.2,4.2,(x,z)=>[x,.62,z+.12,.3,.14,.8,2])]),
+ P("Readout resonators",CU,"Folded wires that ring at a slightly different note when the qubit is 0 or 1.",c.flatMap(([x,z])=>meander(x+1.15,z+.7,.95,4,.24,.62,.08)).map(b=>[...b,2])),
+ P("Readout lines",AL,"Shared lines that listen to a row of resonators at once.",grid(4,1,4.2,1,(x)=>[x+1.95,.62,0,.12,.1,17,2])),
+ P("Gaps","#1d1030","Bare substrate around each island. The qubit's electric field lives here.",[...c.flatMap(([x,z])=>cross(x,z,1.6,.95,.5,.06)),...c.map(([x,z])=>[x+1.15,.5,z+1.08,1.2,.05,1.1])].map(b=>[...b,1])),
+ P("Ground plane","#8b7bb0","A sheet of superconducting metal that shields the qubits from each other.",[[0,.42,0,17.4,.1,17.4,1]]),
+ P("Substrate",SI,"Very pure silicon or sapphire.",[[0,0,0,17.4,.7,17.4,0]])]}; };
+/* The two-qubit design from the quantum/ study: junction spread %, best arm length in micrometres, error 90% of chips beat with 232 um arms and with the best arms (%) */
+const RES=[["0",232,"0.20","0.20"],["0.5",167,"0.32","0.24"],["1",128,"1.16","0.27"],["2",102,"2.33","0.48"]];
+const pair = () => { const r=RES[st.sp][1]*.016, X=5.4, w=X-r-.3, two=f=>[-X,X].flatMap(f), up=(b,e)=>b.map(q=>[...q,e]); return {k:"Two qubits",size:"About 1.4 millimetres across",h:"A two-qubit design",i:"Two qubits with a switch between them. The pads change size with the setting below, using results from this project’s simulation.",spread:1,parts:[
+ P("Qubit 1",AQ,"Bigger pads live longer. Smaller pads have energy levels that are easier to tell apart.",up(cross(-X,0,r,.5,.7,.25),2)),
+ P("Qubit 2","#5e9be0","Tuned close to qubit 1, but not to the same frequency, so each one can be controlled alone.",up(cross(X,0,r,.5,.7,.25),2)),
+ P("Coupler",GOLD,"Two metal plates that carry the interaction from one qubit to the other.",up([-1,1].map(s=>[s*(w/2+.1),.7,0,w-.2,.25,.7]),2)),
+ P("Coupler switch","#e98f5f","A magnetic field here tunes the coupler. At the right setting, the two qubits ignore each other.",[[0,.72,0,.5,.3,.3,2]]),
+ P("Junctions",GATE,"These set each qubit's frequency. They never come out exactly alike, and that is the problem this design handles.",two(x=>[[x,.7,r+.3,.3,.25,.6,2]])),
+ P("Readout resonators",CU,"Folded wires that reveal whether each qubit is 0 or 1.",two(x=>[...meander(x,-6.7,1.8,4,.5,.7,.12,.2),[x,.7,-(r+.35+4.95)/2,.12,.2,4.95-r-.35]].map(b=>[...b,2]))),
+ P("Gaps","#1d1030","Bare substrate around the metal. Most of the qubit's energy leaks away along these edges.",[...two(x=>cross(x,0,r+.25,1,.5,.08)),[0,.5,0,2*w+.4,.08,1.2],...two(x=>[[x,.5,-5.95,2.4,.08,2.1],[x,.5,r+.4,.9,.08,.9],[x,.5,-(r+4.95)/2,.5,.08,4.95-r]])].map(b=>[...b,1])),
+ P("Ground plane","#8b7bb0","Superconducting metal that shields the qubits.",[[0,.4,-.6,21,.12,14,1]]),
+ P("Substrate",SI,"Very pure silicon or sapphire.",[[0,-.2,-.6,21,1,14,0]])]}; };
+const qubit = () => ({k:"One qubit",size:"About half a millimetre across",h:"One qubit up close",i:"This type is called a transmon. A microwave pulse moves it between 0 and 1.",pulse:1,parts:[
+ P("Metal island",AQ,"Aluminium, niobium or tantalum. When cold enough, it carries current with no resistance.",cross(0,0,4,1.1,.7,.25).map(b=>[...b,2]),{id:"q"}),
+ P("Junction pair",GATE,"Two Josephson junctions in a small loop. A magnetic field through the loop tunes the qubit.",[[-.4,.7,4.4,.16,.2,.8,2],[.4,.7,4.4,.16,.2,.8,2],[0,.7,4.8,.96,.2,.16,2],[-.4,.86,4.35,.34,.16,.24,2],[.4,.86,4.35,.34,.16,.24,2]]),
+ P("Drive line",GOLD,"Delivers microwave pulses, usually around 4 to 6 GHz.",[[-6.1,.7,0,2.8,.2,.3,2]]),
+ P("Tuning line","#e98f5f","Carries a small current whose magnetic field shifts the qubit's frequency.",[[1.2,.7,6.2,.24,.2,2.2,2],[.6,.7,5.2,1.4,.2,.2,2]]),
+ P("Readout resonator",CU,"Its note shifts with the qubit's state, so listening to it reveals 0 or 1.",[...[[4.7,-.95],[4.7,.95]].map(([x,z])=>[x-.1,.7,z,1.7,.2,.2]),[5.55,.7,0,.2,.2,2.1],[5.55,.7,-2.2,.2,.2,2.5],...meander(4.4,-6.6,2.5,6,.55,.7,.14,.2)].map(b=>[...b,2])),
+ P("Gap","#1d1030","The bare ring around the island. Dirt and flaws here are a main cause of errors.",[...cross(0,0,4.35,1.9,.5,.08),[0,.5,4.75,1.7,.08,1.2],[4.4,.5,-5.1,3.1,.08,3.9],[5.3,.5,-1.2,1,.08,5]].map(b=>[...b,1])),
+ P("Ground plane","#8b7bb0","Superconducting metal surrounding the qubit.",[[0,.4,0,15,.12,15,1]]),
+ P("Substrate",SI,"Very pure silicon or sapphire.",[[0,-.2,0,15,1,15,0]])]});
+const junc = () => ({k:"Junction",size:"About 0.2 micrometres across",h:"The Josephson junction",i:"Two strips of superconductor cross with a very thin insulator between them. This is the heart of the qubit.",parts:[
+ P("Top strip",AL,"Aluminium laid down second, crossing over the first strip.",[[0,2.15,0,2.4,.7,3.4,3],[0,1.55,2.05,2.4,1.9,.7,3],[0,1.55,-2.05,2.4,1.9,.7,3],[0,.95,4.6,2.4,.7,4.6,3],[0,.95,-4.6,2.4,.7,4.6,3]]),
+ P("Oxide barrier",GATE,"Aluminium oxide only 1 to 2 nanometres thick, just a few atoms. Everything depends on this layer being even.",[[0,1.72,0,2.6,.16,2.8,1.6]]),
+ P("Electron pairs",GOLD,"In a superconductor, electrons travel in pairs. They tunnel straight through the barrier without losing energy.",[-.7,0,.7].flatMap((x,i)=>[[x,1.0,i*.5-.5],[x,2.15,.5-i*.5]].flatMap(([a,y,z],k)=>[-.13,.13].map(d=>[a+d,y+(k?.46:.4),z,.24,.24,.24,k?3:.8]))),{s:"s"}),
+ P("Bottom strip",AQ,"Aluminium laid down first. Oxygen is then let in briefly to grow the barrier on its surface.",[[0,1.1,0,13,1,2.4,0]]),
+ P("Substrate",SI,"Very pure silicon or sapphire.",[[0,0,0,14,1.2,14,0]])]});
+const SETS = {c:[pack,die,wires,gate,trans],q:[fridge,qpack,qgrid,pair,qubit,junc]};
+
+const st = {k:"c",l:0,pick:-1,input:0,ns:10,sp:2}; let lvl, draw = () => {}, paint = () => {}, setPull = () => {};
+const about = () => { const p = lvl.parts[st.pick]; $("about").textContent = p ? p.t : "Tap a part here or on the model to see what it does. Drag to rotate."; [...$("parts").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===st.pick)); };
+const choose = i => { st.pick = st.pick===i ? -1 : i; about(); paint(); };
+function play() {
+  const el = $("play"); lvl.spread ? $("parts").before(el) : $("about").after(el);
+  if (lvl.logic) { el.innerHTML = `<button id="flip">Switch the input</button><p style="margin-top:10px">Input <b>${st.input}</b>, output <b>${1-st.input}</b>. The ${st.input?"n-type sheets connect the output to ground":"p-type sheets connect the output to power"}.</p>`; $("flip").onclick = () => { st.input = 1-st.input; play(); paint(); $("flip").focus(); }; }
+  else if (lvl.pulse) { el.innerHTML = `<label for="ns">Pulse length: <span id="nv"></span></label><input type="range" id="ns" min="0" max="80" value="${st.ns}"><p id="pv"></p>`;
+    const f = () => { st.ns = +$("ns").value; const p = Math.sin(Math.PI*st.ns/40)**2; $("nv").textContent = st.ns+" ns"; $("pv").innerHTML = `Measured now, it reads 1 about <b>${Math.round(p*100)}%</b> of the time. In this ideal example a 20 ns pulse flips it from 0 to 1, and 10 ns leaves an even blend.`; paint(); }; $("ns").oninput = f; f(); }
+  else if (lvl.spread) { el.innerHTML = `<label for="sp">Junction variation: <span id="sv"></span></label><input type="range" id="sp" min="0" max="3" value="${st.sp}"><p id="spv"></p><p class="note">Simulation only. Error is per two-qubit step, and 90% of chips do better than the figure shown.</p>`;
+    const f = () => { st.sp = +$("sp").value; const [a,l,big,best] = RES[st.sp]; $("sv").textContent = a+"%"; $("sp").setAttribute("aria-valuetext",a+"%"); $("spv").innerHTML = `Best arm length: <b>${l} µm</b>. Error: <b>${best}%</b>`+(st.sp?`, against ${big}% if the arms stay at 232 µm.`:`. With perfect junctions, big pads win.`); pair().parts.forEach((p,i)=>lvl.parts[i].b=p.b); setPull(); }; $("sp").oninput = f; f(); }
+  else el.innerHTML = "";
+}
+function show() {
+  lvl = SETS[st.k][st.l](); st.pick = -1;
+  $("kC").setAttribute("aria-pressed",st.k==="c"); $("kQ").setAttribute("aria-pressed",st.k==="q");
+  $("zoom").innerHTML = SETS[st.k].map((f,i)=>{const d=f();return `<button aria-pressed="${i===st.l}">${d.k}<small>${d.size}</small></button>`}).join("");
+  [...$("zoom").children].forEach((b,i)=>b.onclick=()=>{st.l=i;show();$("zoom").children[i].focus({preventScroll:true})});
+  $("title").textContent = lvl.h; $("intro").textContent = lvl.i; $("size").textContent = lvl.size;
+  $("parts").innerHTML = lvl.parts.map(p=>`<button><i style="background:${p.c}"></i>${p.n}</button>`).join("");
+  [...$("parts").children].forEach((b,i)=>b.onclick=()=>choose(i));
+  about(); draw(); play();
+}
+$("kC").onclick = () => { st.k="c"; st.l=0; show(); }; $("kQ").onclick = () => { st.k="q"; st.l=0; show(); };
+try {
+  const box = $("stage"), R = new THREE.WebGLRenderer({antialias:true,alpha:true}), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30,1,.1,2000), g = new THREE.Group();
+  sc.add(g,new THREE.HemisphereLight(0xfff4ea,0x6b3f73,.58)); const sun = new THREE.DirectionalLight(0xffffff,.55); sun.position.set(5,11,7); sc.add(sun); const rim = new THREE.DirectionalLight(0xffb27a,.3); rim.position.set(-8,3,-6); sc.add(rim);
+  R.setPixelRatio(Math.min(devicePixelRatio,2)); $("wait").remove(); box.prepend(R.domElement);
+  const geo = {b:new THREE.BoxGeometry(1,1,1),c:new THREE.CylinderGeometry(.5,.5,1,28),s:new THREE.SphereGeometry(.5,14,10)}, still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  let az=.7,el=.5,zoom=1,intro=1,raf=0,ctr=new THREE.Vector3(),rad=10,meshes=[]; const M = new THREE.Matrix4(), bb = new THREE.Box3(), a = new THREE.Vector3(), b2 = new THREE.Vector3();
+  const frame = () => { raf=0; const w=box.clientWidth,h=box.clientHeight; if(!w) return; R.setSize(w,h,false); cam.aspect=w/h; const d=rad/Math.sin(Math.PI/12)/Math.min(1,cam.aspect)*(lvl.flat?1.08:.94)*zoom*intro;
+    cam.position.set(ctr.x+d*Math.cos(el)*Math.sin(az),ctr.y+d*Math.sin(el),ctr.z+d*Math.cos(el)*Math.cos(az)); cam.near=d/50; cam.far=d*6; cam.lookAt(ctr.x,ctr.y-rad*.06,ctr.z); cam.updateProjectionMatrix(); R.render(sc,cam);
+    if(intro>1){intro=Math.max(1,intro-.06);ask();} };
+  const ask = () => { raf = raf||requestAnimationFrame(frame); };
+  setPull = () => { const k=+$("ex").value/100; bb.makeEmpty(); lvl.parts.forEach((p,i)=>{ p.b.forEach((q,j)=>{ const y=q[1]+(q[6]||0)*k; M.makeScale(q[3],q[4],q[5]); M.setPosition(q[0],y,q[2]); meshes[i].setMatrixAt(j,M); bb.expandByPoint(a.set(q[0]-q[3]/2,y-q[4]/2,q[2]-q[5]/2)); bb.expandByPoint(b2.set(q[0]+q[3]/2,y+q[4]/2,q[2]+q[5]/2)); }); meshes[i].instanceMatrix.needsUpdate=true; }); bb.getCenter(ctr); rad=bb.getSize(a).length()/2; ask(); };
+  paint = () => { meshes.forEach((m,i)=>{ const p=lvl.parts[i],o=m.material,dim=st.pick>=0&&st.pick!==i; o.opacity=dim?.1:st.pick===i?1:(p.a||1); o.transparent=o.opacity<1; o.depthWrite=!o.transparent; o.needsUpdate=true;
+      let glow=0; if(lvl.logic) glow = p.id==="p"?!st.input:p.id==="n"?st.input:p.id==="in"?st.input:p.id==="out"?!st.input:0; if(lvl.pulse&&p.id==="q") glow=Math.sin(Math.PI*st.ns/40)**2; o.emissive.set(p.id==="q"?"#c8559a":"#ffb000").multiplyScalar(.55*glow); }); ask(); };
+  draw = () => { meshes.forEach(m=>{g.remove(m);m.material.dispose();m.dispose&&m.dispose();}); meshes=lvl.parts.map((p,i)=>{ const m=new THREE.InstancedMesh(geo[p.s||"b"],new THREE.MeshPhongMaterial({color:p.c,shininess:45,specular:0x443344}),p.b.length); m.frustumCulled=false; m.userData.i=i; g.add(m); return m; }); az=lvl.az||.7; el=lvl.flat?.2:.5; zoom=1; intro=still?1:1.7; setPull(); paint(); };
+  $("ex").oninput = setPull; $("zi").onclick=()=>{zoom=Math.max(.3,zoom*.8);ask()}; $("zo").onclick=()=>{zoom=Math.min(2,zoom*1.25);ask()};
+  let p0=null,moved=0; const cv=R.domElement, ray=new THREE.Raycaster();
+  cv.onpointerdown=e=>{p0=[e.clientX,e.clientY];moved=0;cv.setPointerCapture(e.pointerId)};
+  cv.onpointermove=e=>{if(!p0)return;const dx=e.clientX-p0[0],dy=e.clientY-p0[1];moved+=Math.abs(dx)+Math.abs(dy);az-=dx*.01;el=Math.max(-.4,Math.min(1.5,el+dy*.008));p0=[e.clientX,e.clientY];ask()};
+  cv.onpointercancel=()=>p0=null;
+  cv.onpointerup=e=>{p0=null;if(moved>6)return;const r=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);const h=ray.intersectObjects(meshes);if(h[0])choose(h[0].object.userData.i);else if(st.pick>=0)choose(st.pick)};
+  const stageRO=new ResizeObserver(ask); stageRO.observe(box);
+} catch(e) { const w=$("wait"); if(w) w.textContent="The 3D model needs WebGL, which this browser has turned off. The parts are still described here."; }
+const go = d => { if(d&&d.st) { Object.assign(st,d.st); $("ex").value=d.ex; } show(); };
+const hot = window.claude&&window.claude.hot; if(hot) hot.snapshot(()=>({st,ex:$("ex").value})); if(hot&&hot.ready) hot.ready(go); else go(hot&&hot.data);
+}
+</script></body></html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Virtual chip fab</title>
+<meta name="claude:search" content="An interactive explainer of how advanced computer chips are made. Step through building a FinFET or gate-all-around transistor in 3D, see what light can print, scatter defects over a silicon wafer, and compare chip generations on cost. Cleanroom yellow with violet accents. Also called a semiconductor fabrication simulator.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17102b);--ink:light-dark(#1b1430,#f3effc);--room:light-dark(#ffd83d,#2c1c59);--pale:light-dark(#f4f0fe,#221741);--accent:light-dark(#5a2bd8,#ffd83d);--mute:light-dark(#5a5370,#bdb3d8);--line:light-dark(#cfc6e6,#4a3b78);--onacc:light-dark(#fff,#1b1430)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font:700 clamp(32px,4.4vw,48px)/1.05 Archivo,Inter,sans-serif;font-stretch:112%;margin:0 0 12px;text-wrap:balance}
+h2{font-size:clamp(26px,3.2vw,36px)}p{margin:0 0 14px;max-width:66ch}small,.note{font-size:14px;color:var(--mute)}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px 48px;align-items:start}
+button,select{font:600 16px Inter,sans-serif;min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:4px;cursor:pointer}
+button[aria-pressed=true],button.go{background:var(--ink);color:var(--bg)}button:disabled{opacity:.35;cursor:default}
+select option{color:#1b1430;background:#fff}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;align-items:center}
+label{display:block;font-weight:600}input[type=range]{width:100%;height:44px;accent-color:var(--accent);margin:0}
+.big{font:700 clamp(34px,5vw,54px)/1 Archivo,sans-serif;color:var(--accent);display:block;margin:4px 0}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.fab{background:var(--room)}.stage{position:relative;height:clamp(300px,48vw,470px)}
+.stage canvas{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.tag{position:absolute;font:600 13px Inter,sans-serif;background:var(--bg);color:var(--ink);padding:2px 8px;border-radius:3px;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
+#msg{position:absolute;inset:40% 10%;text-align:center}.step{min-height:8.5em}.step b{font-size:20px}
+</style>
+<section class="band fab"><div class="in">
+<h1>Build an advanced transistor, step by step</h1>
+<p>Chips are built in layers: add material, print a pattern, remove what you don't want. Real factories repeat this hundreds of times.</p>
+<div class="two"><div class="stage" id="stage"><p id="msg">Loading the 3D view…</p></div>
+<div><div class="row"><button id="tFin" aria-pressed="true">FinFET</button><button id="tGaa" aria-pressed="false">Gate-all-around</button></div>
+<div class="step" aria-live="polite"><small id="count"></small><br><b id="sTitle"></b><p id="sText"></p></div>
+<div class="row"><button id="back">Back</button><button id="next" class="go">Next step</button><button id="cut" aria-pressed="false">Cut it open</button></div>
+<p><b id="gain"></b></p>
+<p class="note">Drag to rotate. Shapes and proportions are simplified, not any company's real recipe.</p></div></div>
+</div></section>
+
+<style>.lt{margin:0 0 16px}.lt div{height:26px;background:var(--pale);position:relative;margin-top:4px}.lt i{position:absolute;inset:0 auto 0 0;background:var(--line)}.lt.ok i{background:var(--accent)}.lt u{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--ink)}.lt span{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}</style>
+<section class="band"><div class="in two"><div>
+<h2>Can light print it?</h2>
+<p>Shorter wavelengths and wider lenses print finer lines. If a line is too fine for one exposure, the pattern is split across several, which adds cost and mistakes.</p>
+<div class="row" id="pre"></div>
+<label for="hp">Line width wanted (half-pitch): <span id="hpv"></span> nm</label><input type="range" id="hp" min="7" max="60" step="0.5" value="14">
+<p class="note">Smallest line = k1 × wavelength ÷ lens aperture. k1 is about 0.27 for deep UV and 0.32 for EUV, taken from published tool results. “7nm” and “5nm” are names: their tightest wires are 20 and 14 nm wide.</p>
+</div><div id="lights"></div></div></section>
+
+<style>.wafer{background:var(--pale)}#map{width:100%;max-width:430px;aspect-ratio:1;display:block;margin:auto}</style>
+<section class="band wafer"><div class="in two"><div><svg id="map" viewBox="-155 -155 310 310" role="img" aria-label="Wafer map of working and failed chips"></svg>
+<p class="note" style="margin:auto;text-align:center">Filled chips work. Pale chips were hit by a defect (dot).</p></div><div>
+<h2>How many chips survive?</h2>
+<p>A single speck can ruin a chip, so big chips need far cleaner factories than small ones.</p>
+<label for="area">Chip size: <span id="areav"></span> mm²</label><input type="range" id="area" min="40" max="800" step="10" value="100">
+<label for="dd">Defects per cm²: <span id="ddv"></span></label><input type="range" id="dd" min="0" max="2" step="0.05" value="0.3">
+<span class="big" id="yv"></span><p id="ytext"></p>
+<button id="again">Make another wafer</button></div></div></section>
+
+<style>.nb{display:grid;grid-template-columns:4em 1fr 6.5em;gap:12px;align-items:center;margin:0 0 10px}.nb div{height:30px;background:var(--pale)}.nb i{display:block;height:100%;background:var(--accent)}.nb.no i{background:var(--line)}.nb b:last-child{font-size:15px}</style>
+<section class="band"><div class="in two"><div>
+<h2>Which generation should a new country build?</h2>
+<p>A smaller node costs more per wafer but fits more transistors. This shows the share of working chips each node needs to match a 28nm factory on cost per transistor.</p>
+<label for="y28">28nm factory's yield: <span id="y28v"></span>%</label><input type="range" id="y28" min="40" max="95" step="1" value="80">
+<span class="big" id="need7"></span><p>is the yield a 7nm factory needs. A 2026 press estimate put one 7nm line built without EUV at 20–40%.</p>
+<p><b>What this suggests:</b> cost per transistor alone doesn't rule out 7nm. Getting the machines, the money and the yield does.</p>
+</div><div><div id="nodes"></div>
+<p class="note">Wafer prices and densities are 2020 estimates for an experienced manufacturer. A newcomer would pay more, and chip design costs are left out.</p></div></div></section>
+
+<style>.end{background:var(--room)}</style>
+<section class="band end"><div class="in two"><div><h2>What is real here</h2><p>The print limit, defect yield and cost sums use standard equations. The same model runs in Python and is tested against published numbers.</p></div>
+<div><p><b>Not modelled:</b> plasma chemistry, heat, stress, electron flow, random EUV errors and the extra masks used in multiple exposures.</p>
+<p><b>Data:</b> <a href="https://cset.georgetown.edu/publication/ai-chips-what-they-are-and-why-they-matter/">Khan and Mann, 2020</a> for wafer price and density, <a href="https://www.imec-int.com/en/articles/high-na-euvl-next-major-step-lithography">imec</a> for EUV limits, <a href="https://doi.org/10.1117/12.813649">Bouchoms et al., 2009</a> for deep UV, <a href="https://en.wikichip.org/wiki/N7">WikiChip</a> for wire pitches, and <a href="https://asiatimes.com/2026/04/asml-as-the-last-polite-monopolist/">Asia Times, 2026</a> for the 7nm yield estimate.</p></div></div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+// [node nm, wafer price USD, million transistors per mm2] - same as data/nodes.csv
+const NODES = [[90,1650,1.6],[65,1937,3.3],[40,2274,7.7],[28,2891,15.3],[20,3677,22.1],[16,3984,28.9],[10,5992,52.5],[7,9346,96.3],[5,16988,171.3]];
+const state = {type:"fin", step:5, cut:false, seed:7};
+
+/* ---------- 3D transistor. Every solid is a box: [material, x0,x1, y0,y1, z0,z1] in nm ---------- */
+const MAT = {silicon:0x8b8fa3, resist:0xe2557d, oxide:0xa9dbe8, dummy:0x6b5b52, spacer:0xf3f1ea, epi:0x2f9c8f, metal:0x5a2bd8, liner:0xff8a3d, sige:0xd9895b, contact:0xc7ccd6};
+const fins = [-14,14], sheetY = [8,24,40], both = f => [-1,1].flatMap(f);
+const base = ["silicon",-44,44,-30,0,-36,36];
+const oxide = ["oxide",-43.6,43.6,0,6,-36,36];
+const finBox = z => ["silicon",-44,44,0,50,z-3.5,z+3.5];
+const spacers = top => both(s => [["spacer",Math.min(s*8,s*13),Math.max(s*8,s*13),6,top,-32,32]]);
+const sd = (z,w,top) => both(s => [["epi",Math.min(s*13,s*36),Math.max(s*13,s*36),6,top,z-w,z+w]]);
+const contacts = top => [...both(s => [["contact",Math.min(s*18,s*31),Math.max(s*18,s*31),top,86,-22,22]]),["contact",-5,5,76,86,-10,10]];
+const sheets = (a,b) => sheetY.map(y => ["silicon",a,b,y,y+6,-15,15]);
+const sige = (a,b) => [0,14,30].map(y => ["sige",a,b,y,y===0?8:y+10,-15,15]);
+const F = fins.map(finBox), Fsd = fins.flatMap(z => sd(z,10,54));
+const G = [...sheets(-44,44),...sige(-44,44)], Gin = [...sheets(-13,13)], Gsd = sd(0,20,52);
+const STEPS = {
+ fin:[
+  ["Start with silicon","A polished wafer of almost perfectly pure silicon crystal.",[base],[["Silicon",0,0,0]]],
+  ["Print the pattern","Light hardens or softens a coating called resist, leaving narrow stripes.",[["silicon",-44,44,-30,50,-36,36],...fins.map(z=>["resist",-44,44,50,62,z-3.5,z+3.5])],[["Resist",20,62,14]]],
+  ["Etch the fins","Plasma cuts away the bare silicon. Thin walls called fins stay standing.",[base,...F],[["Fins",20,50,14]]],
+  ["Isolate them","Oxide, a kind of glass, fills the floor so neighbouring transistors don't leak into each other.",[base,...F,oxide],[["Oxide",30,6,34],["Fins",20,50,14]]],
+  ["Build a stand-in gate","A temporary gate marks the spot, because the next steps are too hot for the real one.",[base,...F,oxide,["dummy",-8,8,6,74,-32,32]],[["Temporary gate",0,74,0]]],
+  ["Grow source and drain","Spacers protect the gate. Then doped crystal grows on both sides: current enters one and leaves the other.",[base,...F,oxide,["dummy",-8,8,6,74,-32,32],...spacers(74),...Fsd],[["Source",-30,54,14],["Drain",30,54,14],["Spacer",11,74,-20]]],
+  ["Swap in the metal gate","The stand-in is dissolved. A thin insulator and metal take its place, touching each fin on three sides.",[base,...F,oxide,...fins.map(z=>["liner",-8,8,6,52,z-5.5,z+5.5]),["metal",-8,8,6,74,-32,32],...spacers(74),...Fsd],[["Metal gate",0,74,10]]],
+  ["Connect the wires","Metal contacts reach the source, drain and gate. Many layers of wiring go on top.",[base,...F,oxide,...fins.map(z=>["liner",-8,8,6,52,z-5.5,z+5.5]),["metal",-8,8,6,76,-32,32],...spacers(76),...Fsd,...contacts(54)],[["Contacts",24,86,10],["Metal gate",0,60,32]]]],
+ gaa:[
+  ["Start with silicon","A polished wafer of almost perfectly pure silicon crystal.",[base],[["Silicon",0,0,0]]],
+  ["Grow a layer cake","Silicon and silicon-germanium are grown in turns. The second is only filler and will be removed.",[base,...[...sheets(-44,44),...sige(-44,44)].map(b=>[...b.slice(0,5),-36,36])],[["Silicon",44,43,0],["Filler",44,27,30]]],
+  ["Etch a strip","The cake is patterned and cut into a narrow strip.",[base,...G],[["Layered strip",20,46,0]]],
+  ["Isolate it","Oxide fills the floor on both sides of the strip.",[base,...G,oxide],[["Oxide",30,6,30]]],
+  ["Build a stand-in gate","A temporary gate crosses the strip and holds its shape.",[base,...G,oxide,["dummy",-8,8,6,74,-32,32]],[["Temporary gate",0,74,0]]],
+  ["Grow source and drain","The strip outside the gate is cut away, and doped crystal grows onto the sheet ends.",[base,...Gin,...sige(-13,13),oxide,["dummy",-8,8,6,74,-32,32],...spacers(74),...Gsd],[["Source",-28,52,10],["Drain",28,52,10]]],
+  ["Release the sheets","The stand-in gate and the filler are etched out. Silicon sheets now hang between source and drain. Cut it open to see them.",[base,...Gin,oxide,...spacers(74),...Gsd],[["Empty gate space",0,70,0]]],
+  ["Wrap the gate around","Insulator and metal flow into every gap, so the gate touches each sheet on all four sides.",[base,...Gin,oxide,...sheetY.map(y=>["liner",-8,8,y-2,y+8,-17,17]),["metal",-8,8,6,74,-32,32],...spacers(74),...Gsd],[["Metal gate",0,74,10]]],
+  ["Connect the wires","Metal contacts reach the source, drain and gate. Many layers of wiring go on top.",[base,...Gin,oxide,...sheetY.map(y=>["liner",-8,8,y-2,y+8,-17,17]),["metal",-8,8,6,76,-32,32],...spacers(76),...Gsd,...contacts(52)],[["Contacts",24,86,10],["Metal gate",0,60,32]]]]
+};
+// Inner parts are cut slightly further out so they show on the cut face.
+const LAYER = {metal:0,dummy:0,oxide:0,liner:.3,sige:.3,silicon:.6};
+let draw3d = () => {}, view = null;
+const stage = $("stage");
+try {
+  const ren = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30,1,1,2000);
+  let yaw = .75, pitch = .48, group = new THREE.Group(), old = new Set(), tags = [], t0 = 0;
+  scene.add(group, new THREE.HemisphereLight(0xffffff,0x9a86c8,.85));
+  const sun = new THREE.DirectionalLight(0xffffff,.65); sun.position.set(90,160,60); scene.add(sun);
+  $("msg").remove(); stage.prepend(ren.domElement); ren.setPixelRatio(Math.min(devicePixelRatio,2));
+  const render = () => {
+    const w = stage.clientWidth, h = stage.clientHeight; if (!w) return;
+    ren.setSize(w,h,false); cam.aspect = w/h;
+    const d = 300*Math.max(1,1.15/cam.aspect);
+    cam.position.set(d*Math.sin(yaw)*Math.cos(pitch), 22+d*Math.sin(pitch), d*Math.cos(yaw)*Math.cos(pitch));
+    cam.lookAt(0,22,0); cam.updateProjectionMatrix(); ren.render(scene,cam);
+    const at = tags.map(t => { const p = t.p.clone().project(cam); return {t,x:(p.x+1)/2*w,y:(1-p.y)/2*h-18}; }).sort((a,b)=>a.y-b.y);
+    at.forEach((a,i) => { for (const b of at.slice(0,i)) if (Math.abs(a.y-b.y)<26 && Math.abs(a.x-b.x)<110) a.y = b.y+26;
+      const half = a.t.el.offsetWidth/2; a.t.el.style.left = Math.min(w-half,Math.max(half,a.x))+"px"; a.t.el.style.top = Math.max(12,a.y)+"px"; });
+  };
+  const grow = now => { const k = Math.min(1,(now-t0)/450); group.children.forEach(m => { if (m.userData.fresh) { m.scale.y = Math.max(.01,k); m.position.y = m.userData.y0+m.userData.h*k/2; } }); render(); if (k<1) requestAnimationFrame(grow); };
+  draw3d = () => {
+    const [, , boxes, labels] = STEPS[state.type][state.step], seen = new Set();
+    group.children.slice().forEach(m => { m.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); group.remove(m); });
+    boxes.forEach(b => {
+      let [m,x0,x1,y0,y1,z0,z1] = b; const key = b.join();
+      seen.add(key);
+      if (state.cut) { x1 = Math.min(x1, LAYER[m] ?? 0); if (x1<=x0) return; }
+      const g = new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0), mesh = new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:MAT[m]}));
+      mesh.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2); mesh.userData = {fresh:!old.has(key)&&old.size>0, y0, h:y1-y0};
+      mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:0x1b1430,transparent:true,opacity:.45})));
+      group.add(mesh);
+    });
+    old = seen; tags.forEach(t => t.el.remove());
+    tags = labels.filter(l => !state.cut || l[1]<=0).map(([s,x,y,z]) => { const el = document.createElement("span"); el.className = "tag"; el.textContent = s; stage.append(el); return {el,p:new THREE.Vector3(x,y,z)}; });
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) render(); else { t0 = performance.now(); requestAnimationFrame(grow); }
+  };
+  view = a => { yaw = a; };
+  let drag = null; const cv = ren.domElement;
+  cv.addEventListener("pointerdown", e => { drag = [e.clientX,e.clientY]; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (!drag) return; yaw -= (e.clientX-drag[0])*.01; pitch = Math.min(1.4,Math.max(.05,pitch+(e.clientY-drag[1])*.008)); drag = [e.clientX,e.clientY]; render(); });
+  for (const n of ["pointerup","pointercancel"]) cv.addEventListener(n, () => drag = null);
+  const stageRO = new ResizeObserver(render); stageRO.observe(stage);
+} catch (e) { const m = $("msg"); if (m) m.textContent = "3D needs WebGL, which this browser has turned off. The steps still work."; }
+
+function showStep() {
+  const S = STEPS[state.type]; state.step = Math.min(state.step,S.length-1);
+  $("count").textContent = `Step ${state.step+1} of ${S.length}`;
+  $("sTitle").textContent = S[state.step][0]; $("sText").textContent = S[state.step][1];
+  $("tFin").setAttribute("aria-pressed",state.type==="fin"); $("tGaa").setAttribute("aria-pressed",state.type==="gaa");
+  $("cut").setAttribute("aria-pressed",state.cut); $("back").disabled = !state.step; $("next").disabled = state.step===S.length-1;
+  // Gated width per nm of wafer, same sums as fab/transistor.py
+  const gain = state.type==="fin" ? 2*(2*44+7)/56 : 3*2*(30+6)/50;
+  $("gain").textContent = `At these proportions, the gate controls ${gain.toFixed(1)}× more channel than a flat transistor of the same width.`;
+  draw3d();
+}
+const pick = t => { state.type = t; showStep(); };
+$("tFin").onclick = () => pick("fin"); $("tGaa").onclick = () => pick("gaa");
+$("next").onclick = () => { state.step++; showStep(); }; $("back").onclick = () => { state.step--; showStep(); };
+$("cut").onclick = () => { state.cut = !state.cut; if (state.cut && view) view(1.05); showStep(); };
+
+/* ---------- Lithography ---------- */
+const LIGHTS = [["Deep UV, dry",193,.93,.27],["Deep UV, immersion",193,1.35,.27],["EUV",13.5,.33,.32],["EUV, high NA",13.5,.55,.32]];
+const PRE = [["16nm chip",32],["7nm chip",20],["5nm chip",14],["3nm chip",11.5]];
+$("pre").innerHTML = PRE.map(p => `<button data-hp="${p[1]}">${p[0]}</button>`).join("");
+$("pre").onclick = e => { const v = e.target.dataset.hp; if (v) { $("hp").value = v; showLight(); } };
+function showLight() {
+  const want = +$("hp").value; $("hpv").textContent = want;
+  document.querySelectorAll("#pre button").forEach(b => b.setAttribute("aria-pressed",+b.dataset.hp===want));
+  $("lights").innerHTML = LIGHTS.map(([n,wl,na,k]) => { const cd = k*wl/na, times = Math.max(1,Math.ceil(cd/want-1e-9));
+    return `<div class="lt ${times===1?"ok":""}"><span><b>${n}</b> <span>${times===1?"1 exposure":"at least "+times+" exposures"}</span></span><div><i style="width:${cd/60*100}%"></i><u style="left:${want/60*100}%"></u></div><small>Finest single-exposure line: ${cd.toFixed(1)} nm</small></div>`; }).join("") + `<p class="note">The dark mark is the line you want. A bar that stops before it can print it in one go.</p>`;
+}
+
+/* ---------- Yield ---------- */
+const rng = s => () => { s |= 0; s = s+0x6D2B79F5|0; let t = Math.imul(s^s>>>15,1|s); t = t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+function showWafer() {
+  const A = +$("area").value, D = +$("dd").value, side = Math.sqrt(A), R = 150, rand = rng(state.seed);
+  $("areav").textContent = A; $("ddv").textContent = D.toFixed(2);
+  const spots = [], mean = Math.PI*15**2*D; let gap = -Math.log(1-rand());
+  while (gap < mean) { const r = R*Math.sqrt(rand()), a = 2*Math.PI*rand(); spots.push([r*Math.cos(a),r*Math.sin(a)]); gap -= Math.log(1-rand()); }
+  const bad = new Set(spots.map(([x,y]) => Math.floor(x/side)+","+Math.floor(y/side)));
+  let out = `<circle r="150" fill="none" stroke="var(--ink)" stroke-width="2"/>`, all = 0, good = 0; const n = Math.ceil(R/side);
+  for (let i=-n;i<n;i++) for (let j=-n;j<n;j++) {
+    const far = Math.hypot(Math.max(Math.abs(i),Math.abs(i+1)),Math.max(Math.abs(j),Math.abs(j+1)))*side; if (far>R) continue;
+    const ok = !bad.has(i+","+j); all++; good += ok;
+    out += `<rect x="${i*side+.5}" y="${j*side+.5}" width="${side-1}" height="${side-1}" fill="var(${ok?"--accent":"--line"})"/>`; }
+  $("map").innerHTML = out + spots.map(([x,y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.5" fill="var(--ink)"/>`).join("");
+  $("yv").textContent = `${good} of ${all} work`;
+  $("ytext").textContent = `The formula expects ${Math.round(100*Math.exp(-A/100*D))}% on average. This wafer got ${Math.round(100*good/all)}%.`;
+}
+$("again").onclick = () => { state.seed++; showWafer(); };
+
+/* ---------- Which node ---------- */
+function showNodes() {
+  const y = +$("y28").value, per = r => r[1]/r[2], ref = per(NODES.find(r => r[0]===28)); $("y28v").textContent = y;
+  const need = r => per(r)/ref*y; $("need7").textContent = Math.round(need(NODES.find(r => r[0]===7)))+"%";
+  $("nodes").innerHTML = NODES.filter(r => r[0]<=40).map(r => { const v = need(r), no = v>100;
+    return `<div class="nb ${no||r[0]===28?"no":""}"><b>${r[0]}nm</b><div><i style="width:${Math.min(100,v)}%"></i></div><b>${no?"can't match":Math.round(v)+"%"}</b></div>`; }).join("");
+}
+$("hp").oninput = showLight; $("area").oninput = $("dd").oninput = showWafer; $("y28").oninput = showNodes;
+const IDS = ["hp","area","dd","y28"];
+const start = d => { if (d && d.v) { Object.assign(state,d.s); IDS.forEach((k,i) => $(k).value = d.v[i]); } showStep(); showLight(); showWafer(); showNodes(); };
+const hot = window.claude && window.claude.hot;
+if (hot) hot.snapshot(() => ({s:state, v:IDS.map(k => $(k).value)}));
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+}
+</script></body></html>
